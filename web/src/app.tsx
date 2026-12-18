@@ -62,6 +62,8 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
   const [pattern, setPattern] = useState<{ dimension: string; key: string } | null>(null);
   const [compareBy, setCompareBy] = useState("format");
   const [flyers, setFlyers] = useState<Flyer[]>([]);
+  const [saved, setSaved] = useState("");
+  const [leaving, setLeaving] = useState(false);
   const pausedRef = useRef(false);
   const flown = useRef(new Set<string>());
   pausedRef.current = paused;
@@ -217,16 +219,28 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
         <span className="batch-name">{readingName}</span>
         <div className="bar-actions">
           <button type="button" className="quiet" onClick={replay}>
-            Play again
+            Play again <kbd>R</kbd>
           </button>
-          <button type="button" className="quiet" onClick={() => download(batch)}>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              download(batch);
+              setSaved("Downloaded northwind-demo.json.");
+              window.setTimeout(() => setSaved(""), 2400);
+            }}
+          >
             Export
           </button>
-          <button type="button" className="primary" onClick={onNew}>
+          <button type="button" className="primary" onClick={() => setLeaving(true)}>
             New reading
           </button>
         </div>
       </header>
+      <p className="keys">R plays the reading again. Space pauses. Arrow keys move the mark.</p>
+      <p className="live" role="status">
+        {saved}
+      </p>
 
       <div className="bench">
         <section id="archive" className="panel" aria-label="Ad archive">
@@ -356,14 +370,7 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
           }}
         />
       </div>
-      <div className="end-actions">
-        <button type="button" className="quiet" onClick={() => download(batch)}>
-          Export
-        </button>
-        <button type="button" className="primary" onClick={onNew}>
-          New reading
-        </button>
-      </div>
+      {leaving ? <Leave onStay={() => setLeaving(false)} onLeave={onNew} /> : null}
 
       {flyers.length ? (
         <div className="sky" aria-hidden>
@@ -393,6 +400,38 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
     <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
       <path d={direction === "left" ? "M10 3.5 5.5 8 10 12.5" : "M6 3.5 10.5 8 6 12.5"} fill="none" stroke="currentColor" strokeWidth="1.5" />
     </svg>
+  );
+}
+
+function Leave({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.showModal();
+    return () => {
+      if (el.open) el.close();
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={(event) => {
+        event.preventDefault();
+        onStay();
+      }}
+    >
+      <h2>Start a new reading?</h2>
+      <p>The names on this one are dropped. Stay if you still want them.</p>
+      <div className="actions">
+        <button type="button" className="quiet" onClick={onStay}>
+          Stay
+        </button>
+        <button type="button" className="primary" onClick={onLeave}>
+          Start new
+        </button>
+      </div>
+    </dialog>
   );
 }
 

@@ -36,6 +36,7 @@ function readJob(): Job | null {
 
 export function App() {
   const [signedIn, setSignedIn] = useState(readAccount);
+  const [gateError, setGateError] = useState("");
   const [job, setJob] = useState<Job | null>(readJob);
   const [step, setStep] = useState<Step>(readJob() ? "reading" : "brand");
   const [brand, setBrand] = useState(readJob()?.brand ?? "");
@@ -54,9 +55,15 @@ export function App() {
   if (!signedIn) {
     return (
       <Login
+        error={gateError}
         onContinue={() => {
-          sessionStorage.setItem(ACCOUNT, "google");
-          setSignedIn(true);
+          try {
+            sessionStorage.setItem(ACCOUNT, "google");
+            setGateError("");
+            setSignedIn(true);
+          } catch {
+            setGateError("This browser blocked storage. Allow site data for this page, then try again.");
+          }
         }}
       />
     );
@@ -95,6 +102,7 @@ export function App() {
         ) : null}
         {step === "generating" ? (
           <Generating
+            onCancel={() => setStep("product")}
             onDone={() => {
               const next = { brand: brand.trim(), product: product.trim() };
               sessionStorage.setItem(JOB, JSON.stringify(next));
@@ -197,7 +205,7 @@ function GoogleMark() {
   );
 }
 
-function Login({ onContinue }: { onContinue: () => void }) {
+function Login({ onContinue, error }: { onContinue: () => void; error: string }) {
   return (
     <main className="gate">
       <section className="gate-copy">
@@ -214,6 +222,7 @@ function Login({ onContinue }: { onContinue: () => void }) {
           Continue with Google
         </button>
         <p className="fine">New and returning accounts use the same sign-in.</p>
+        {error ? <p className="miss">{error}</p> : null}
       </section>
       <aside className="sample" aria-label="Sample reading">
         <SampleSheet count={12} />
@@ -229,7 +238,7 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
     event.preventDefault();
     const value = brand.trim();
     if (value.length < 2) {
-      setError("Add the brand or page.");
+      setError("Use at least two characters. What you typed stays in the field.");
       return;
     }
     onContinue(value);
@@ -246,10 +255,11 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
         <div className="stack">
           <label className="field">
             Brand or page
-            <input value={brand} onChange={(event) => onChange(event.target.value)} autoComplete="organization" maxLength={80} />
+            <input value={brand} onChange={(event) => onChange(event.target.value)} autoComplete="organization" maxLength={80} aria-invalid={error ? true : undefined} aria-describedby="brand-hint" />
+            <span className="hint" id="brand-hint">At least two characters.</span>
             {error ? <span className="miss">{error}</span> : null}
           </label>
-          <button type="submit" className="primary block">
+          <button type="submit" className="primary block" disabled={brand.trim().length < 2}>
             Continue
           </button>
         </div>
@@ -278,7 +288,7 @@ function ProductStep({
     event.preventDefault();
     const value = product.trim();
     if (value.length < 2) {
-      setError("Add the product.");
+      setError("Use at least two characters. What you typed stays in the field.");
       return;
     }
     onGenerate(value);
@@ -295,14 +305,25 @@ function ProductStep({
         <div className="stack">
           <label className="field">
             Product
-            <input value={product} onChange={(event) => onChange(event.target.value)} autoComplete="off" maxLength={80} />
+            <input
+              value={product}
+              onChange={(event) => onChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") onBack();
+              }}
+              autoComplete="off"
+              maxLength={80}
+              aria-invalid={error ? true : undefined}
+              aria-describedby="product-hint"
+            />
+            <span className="hint" id="product-hint">At least two characters. Escape returns to Brand.</span>
             {error ? <span className="miss">{error}</span> : null}
           </label>
           <div className="actions">
             <button type="button" className="quiet" onClick={onBack}>
               Back
             </button>
-            <button type="submit" className="primary">
+            <button type="submit" className="primary" disabled={product.trim().length < 2}>
               Generate
             </button>
           </div>
@@ -318,7 +339,7 @@ function ProductStep({
 
 const LINES = ["The ads are in.", "The creatives are read.", "The patterns are ready."];
 
-function Generating({ onDone }: { onDone: () => void }) {
+function Generating({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [phase, setPhase] = useState(0);
   const done = useRef(onDone);
   done.current = onDone;
@@ -345,13 +366,16 @@ function Generating({ onDone }: { onDone: () => void }) {
           does="Places the sample creatives. Nothing is collected from Meta."
           get="The sheet, then the graph, then the patterns."
         />
-        <ol className="status">
+        <ol className="status" aria-live="polite">
           {LINES.map((line, index) => (
             <li key={line} className={index < phase ? "done" : index === phase ? "now" : ""}>
               {line}
             </li>
           ))}
         </ol>
+        <button type="button" className="quiet" onClick={onCancel}>
+          Cancel
+        </button>
       </div>
       <aside className="preview" aria-hidden>
         <SampleSheet count={6} arrived={Math.min(6, phase * 2)} />
