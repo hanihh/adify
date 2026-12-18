@@ -1,0 +1,16 @@
+# Local Pages description. Do not deploy.
+# `wrangler pages dev` is allowed only without --remote.
+# The database id is a local placeholder, not a Cloudflare resource.
+name = "adify"
+pages_build_output_dir = "web/dist"
+compatibility_date = "2026-12-18"
+compatibility_flags = ["nodejs_compat"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "adify-local"
+database_id = "local-only-not-a-real-database"
+
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "adify-local-media"

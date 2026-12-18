@@ -1,5 +1,7 @@
 # Ad Researcher
 
+The rebuilt app is specified in [AGENTS.md](AGENTS.md). Work lands on `main`. The Next.js app below is the reference on port 3777, kept until the Pages app shows the same outcome. Do not deploy it.
+
 Collect a brand's public ads from the Meta Ad Library, have **Jev** (by TypeSafe) label every ad on seven
 dimensions (format, hook, angle, offer, proof, objection, CTA), and see which patterns stay live the longest:
 the creators row, the ad wall, the graph, the findings, the replay, briefs, Variations and a recording studio.
