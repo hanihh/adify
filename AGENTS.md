@@ -7,6 +7,7 @@ The imported Next.js app at the repository root is the reference. It stays runna
 ## Read these before writing code
 
 1. [docs/PRODUCT.md](docs/PRODUCT.md) — who it is for, the job of the screen, what stays and what goes.
+   [docs/CONTRACT.md](docs/CONTRACT.md) — demo and Hormozi batches, jobs, keys, and the words the screen must keep.
 2. [docs/VISUAL-OUTCOME.md](docs/VISUAL-OUTCOME.md) — the picture the user wants kept. Look at the screenshots in [docs/reference](docs/reference).
 3. [docs/DESIGN.md](docs/DESIGN.md) — the locked direction and the anti-slop rules.
 4. [docs/STACK.md](docs/STACK.md) — Alchemy, Effect, Cloudflare Pages, and the commands that must not be run.
