@@ -2,7 +2,7 @@
 
 Adify collects a brand's public ads, labels each one, and shows which creatives stayed live. The person using it is a media buyer or a founder reading their own category. They already know what an ad is. The screen's job is to make the long-running creatives obvious, and to make the next action obvious.
 
-The reference app does this on one computer, with batches in a data folder and keys in `.env`. That privacy story stays: no account, no telemetry, local by default.
+The reference app does this on one computer, with batches in a data folder and keys in `.env`. The Vite app is the customer door. Sign in, then one step for the brand, then one step for the product. Generate plays a short status, then the reading stacks downward: archive, longevity graph, patterns. The pictures are still the Northwind sample until a live collection is attached. The reference Next app on port 3777 is unchanged.
 
 ## The screen's job
 

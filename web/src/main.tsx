@@ -1,5 +1,5 @@
 import { createRoot } from "react-dom/client";
-import { Bench } from "./app";
+import { App } from "./gate";
 import "./styles.css";
 
-createRoot(document.getElementById("root")!).render(<Bench />);
+createRoot(document.getElementById("root")!).render(<App />);

@@ -34,7 +34,6 @@ const readCount = (time: number, total: number) => {
 };
 
 type Flyer = { id: string; src: string; ms: number; x1: number; y1: number; x2: number; y2: number };
-type Setup = { apify: boolean; jev: boolean };
 
 function usePrefersReduced() {
   const [reduced, setReduced] = useState(false);
@@ -48,13 +47,12 @@ function usePrefersReduced() {
   return reduced;
 }
 
-export function Bench() {
+export function Bench({ readingName, onNew }: { readingName: string; onNew: () => void }) {
   const batch = useMemo(loadDemo, []);
   const reduced = usePrefersReduced();
   const still = useState(() => new URLSearchParams(window.location.search).has("still"))[0];
   const [playing, setPlaying] = useState(!still);
   const [time, setTime] = useState(still ? DURATION : 0);
-  const [speed, setSpeed] = useState(1);
   const [paused, setPaused] = useState(false);
   const [clean, setClean] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
@@ -64,11 +62,8 @@ export function Bench() {
   const [pattern, setPattern] = useState<{ dimension: string; key: string } | null>(null);
   const [compareBy, setCompareBy] = useState("format");
   const [flyers, setFlyers] = useState<Flyer[]>([]);
-  const [bringOpen, setBringOpen] = useState(false);
-  const speedRef = useRef(1);
   const pausedRef = useRef(false);
   const flown = useRef(new Set<string>());
-  speedRef.current = speed;
   pausedRef.current = paused;
 
   const settled = reduced || !playing;
@@ -89,7 +84,7 @@ export function Bench() {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (!pausedRef.current) {
-        setTime((prev) => Math.min(DURATION, prev + dt * speedRef.current));
+        setTime((prev) => Math.min(DURATION, prev + dt));
       }
       frame = requestAnimationFrame(tick);
     };
@@ -128,7 +123,7 @@ export function Bench() {
       flown.current.add(family);
       const from = tile.getBoundingClientRect();
       const to = mark.getBoundingClientRect();
-      const ms = (FLIGHT * 1000) / speedRef.current;
+      const ms = FLIGHT * 1000;
       const flyer: Flyer = {
         id: family,
         src: ad.frame,
@@ -215,33 +210,16 @@ export function Bench() {
   return (
     <div className="page" data-state={settled ? "settled" : "playing"} data-batch={batch.id}>
       <header className="bar">
-        <span className="word">Adify</span>
-        <span className="batch-name">{batch.name}</span>
+        <span className="batch-name">{readingName}</span>
         <div className="bar-actions">
-          <button type="button" className="quiet" onClick={replay}>
+          <button type="button" className="primary" onClick={replay}>
             Play again
-          </button>
-          <button type="button" className="quiet" disabled={settled} aria-pressed={paused} onClick={() => setPaused((value) => !value)}>
-            {paused ? "Resume" : "Pause"}
-          </button>
-          <div className="speeds" role="group" aria-label="Playback speed">
-            {[0.5, 1, 2, 4].map((value) => (
-              <button key={value} type="button" className="quiet" aria-pressed={speed === value} onClick={() => setSpeed(value)}>
-                {value}×
-              </button>
-            ))}
-          </div>
-          <button type="button" className="quiet" onClick={() => download(batch)}>
-            Export
-          </button>
-          <button type="button" className="primary" onClick={() => setBringOpen(true)}>
-            Bring ads in
           </button>
         </div>
       </header>
 
       <div className="bench">
-        <section className="panel" aria-label="Ad archive">
+        <section id="archive" className="panel" aria-label="Ad archive">
           <div className="archive-head">
             <h2>Ad archive</h2>
             <div className="pager">
@@ -361,9 +339,17 @@ export function Bench() {
             setPattern({ dimension, key });
             setPage(0);
             setPicked(null);
-            document.querySelector(".sheet")?.scrollIntoView({ block: "nearest" });
+            document.getElementById("archive")?.scrollIntoView({ block: "start" });
           }}
         />
+      </div>
+      <div className="end-actions">
+        <button type="button" className="quiet" onClick={() => download(batch)}>
+          Export
+        </button>
+        <button type="button" className="primary" onClick={onNew}>
+          New reading
+        </button>
       </div>
 
       {flyers.length ? (
@@ -385,7 +371,6 @@ export function Bench() {
         </button>
       ) : null}
 
-      {bringOpen ? <BringAds onClose={() => setBringOpen(false)} /> : null}
     </div>
   );
 }
@@ -508,7 +493,7 @@ function Graph({
   const x60 = xOf(OLD_DAYS);
 
   return (
-    <section className="panel" aria-label="What ran the longest">
+    <section id="longevity" className="panel" aria-label="What ran the longest">
       <div className="graph-head">
         <h2>What ran the longest</h2>
       </div>
@@ -603,7 +588,7 @@ function Graph({
                 {row.n} {row.n === 1 ? "ad" : "ads"}
               </small>
             </span>
-            <span className="bar" aria-hidden>
+            <span className="share-track" aria-hidden>
               <i style={{ transform: `scaleX(${row.share ?? 0})` }} />
             </span>
             <span className="share">
@@ -630,7 +615,7 @@ function Patterns({
 }) {
   const byId = new Map(ads.map((ad) => [ad.id, ad]));
   return (
-    <section className={`panel patterns ${visible ? "" : "hidden-cards"}`} aria-label="Patterns worth testing" aria-hidden={visible ? undefined : true}>
+    <section id="patterns" className={`panel patterns ${visible ? "" : "hidden-cards"}`} aria-label="Patterns worth testing" aria-hidden={visible ? undefined : true}>
       <h2>Patterns worth testing</h2>
       <p className="intro">The format, hook and offer that ran the longest in these ads.</p>
       {findings.map((finding) => (
@@ -727,52 +712,6 @@ function FlyerView({ flyer }: { flyer: Flyer }) {
     return () => animation.cancel();
   }, [flyer]);
   return <img ref={ref} className="flyer" src={flyer.src} alt="" />;
-}
-
-function BringAds({ onClose }: { onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  const [setup, setSetup] = useState<Setup | null>(null);
-  const [note, setNote] = useState("");
-  useEffect(() => {
-    ref.current?.showModal();
-    void fetch("/api/setup")
-      .then((response) => response.json())
-      .then((body: Setup) => setSetup(body))
-      .catch(() => setSetup({ apify: false, jev: false }));
-  }, []);
-  return (
-    <dialog
-      ref={ref}
-      aria-labelledby="bring-title"
-      onClose={onClose}
-      onClick={(event) => {
-        if (event.target === ref.current) onClose();
-      }}
-    >
-      <button type="button" className="close" aria-label="Close" onClick={onClose}>
-        ×
-      </button>
-      <h2 id="bring-title">Bring ads in</h2>
-      <p>Northwind Coaching is a fictional demo. It steps aside once you collect or upload a batch of your own.</p>
-      <h3>Collect from Meta</h3>
-      <input className="sheet-field" aria-label="Brand or page name" placeholder="Brand or page name" />
-      <p className="key-line">{setup ? (setup.apify ? "APIFY_TOKEN is set." : "Add APIFY_TOKEN to your .env file, then restart.") : "Checking keys."}</p>
-      <h3>Upload ads</h3>
-      <label className="drop">
-        Drop images or video here
-        <input
-          className="sr-only"
-          type="file"
-          multiple
-          accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime"
-          style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}
-          onChange={() => setNote("This preview shows the demo batch. Uploads are not stored yet.")}
-        />
-      </label>
-      <p className="key-line">{setup ? (setup.jev ? "TYPESAFE_API_KEY is set." : "Add TYPESAFE_API_KEY to your .env file, then restart.") : ""}</p>
-      {note ? <p className="key-line">{note}</p> : null}
-    </dialog>
-  );
 }
 
 function download(batch: Batch) {
