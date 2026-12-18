@@ -8,6 +8,7 @@ The imported Next.js app at the repository root is the reference. It stays runna
 
 1. [docs/PRODUCT.md](docs/PRODUCT.md) — who it is for, the job of the screen, what stays and what goes.
    [docs/CONTRACT.md](docs/CONTRACT.md) — demo and Hormozi batches, jobs, keys, and the words the screen must keep.
+   [docs/KEYS.md](docs/KEYS.md) — where the provider keys live.
 2. [docs/VISUAL-OUTCOME.md](docs/VISUAL-OUTCOME.md) — the picture the user wants kept. Look at the screenshots in [docs/reference](docs/reference).
 3. [docs/DESIGN.md](docs/DESIGN.md) — the locked direction and the anti-slop rules.
 4. [docs/STACK.md](docs/STACK.md) — Alchemy, Effect, Cloudflare Pages, and the commands that must not be run.
@@ -21,7 +22,7 @@ The original product manual is [docs/ad-researcher.md](docs/ad-researcher.md). B
 ## Hard rules
 
 - Do not deploy, plan, or dev against Cloudflare. No `alchemy deploy`, `alchemy plan`, `alchemy dev`, `wrangler pages deploy`, `wrangler deploy`, or a Git integration that builds on Cloudflare. Preparing the project is allowed. Creating cloud resources is not.
-- Do not commit `.env`, and do not print secret values. Keys stay in `.env`. The app may say whether a key is set.
+- Do not commit `.env`, and do not print secret values. Provider keys live in the GitHub environment `production` ([docs/KEYS.md](docs/KEYS.md)). The app may say whether a key is set.
 - Do not invent a metric, a quote, a cost, or a brand. Every number on screen comes from the batch.
 - The visual outcome in VISUAL-OUTCOME.md is the product. A generic dashboard, a card grid of "insights", or a marketing page is a failed build.
 - Between iterations, capture the screenshots and the short video FEEDBACK.md requires, and put them where that file says.

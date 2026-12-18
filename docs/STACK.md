@@ -100,4 +100,4 @@ Dev server for the new UI: port 3780, bound to 127.0.0.1. The demo batch loads f
 
 ## Secrets
 
-`.env` at the repo root, same keys as the reference (`APIFY_TOKEN`, `TYPESAFE_API_KEY`, and the optional speech and brief keys). The Pages declaration may name those bindings later. It must not contain the values. Client code never sees a key. Nothing is prefixed into `VITE_` except a public origin, and there is no public origin while we are local.
+The values live in the GitHub Actions environment named `production` on `hanihh/adify`. See [KEYS.md](KEYS.md). Same names as `.env.example`: `APIFY_TOKEN`, `TYPESAFE_API_KEY`, and the optional speech and brief keys. A local `.env` is only a stand-in when this machine does not have those names injected. Never commit it, never print a value, and never copy a value into `alchemy.run.ts`, `wrangler.toml`, or a `VITE_` variable. The Pages declaration may name those bindings later. Client code never sees a key.
