@@ -237,7 +237,6 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
   return (
     <main className="step-page">
       <form onSubmit={submit}>
-        <p className="step-kicker">Step 1 of 3</p>
         <h1>Brand</h1>
         <Expect
           give="The brand or the Facebook page."
@@ -287,7 +286,6 @@ function ProductStep({
   return (
     <main className="step-page">
       <form onSubmit={submit}>
-        <p className="step-kicker">Step 2 of 3</p>
         <h1>Product</h1>
         <Expect
           give="What those ads sell."
@@ -341,7 +339,6 @@ function Generating({ onDone }: { onDone: () => void }) {
   return (
     <main className="step-page">
       <div>
-        <p className="step-kicker">Step 3 of 3</p>
         <h1>Laying out the reading</h1>
         <Expect
           give="Nothing else."

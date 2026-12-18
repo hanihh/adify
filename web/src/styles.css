@@ -76,7 +76,9 @@ img { display: block; max-width: 100%; }
   top: 0;
   z-index: 5;
 }
-.word { font-weight: 600; font-size: 16px; letter-spacing: 0; }
+.word { margin: 0; font-weight: 600; font-size: 16px; letter-spacing: 0; }
+::selection { background: var(--lime-field); color: var(--ink); }
+input, textarea { caret-color: var(--ink); }
 .batch-name {
   min-width: 0;
   overflow: hidden;
@@ -139,7 +141,7 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
   max-width: 1040px;
   padding: 40px 32px 64px;
 }
-.step-kicker { margin: 0; font-size: 14px; color: var(--ink-soft); }
+.step-page h1 { font-size: 32px; }
 .sample-sheet { display: grid; gap: 4px; }
 .sample-sheet img {
   width: 100%;
@@ -243,6 +245,8 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
 .pager { display: flex; align-items: center; gap: 4px; color: var(--ink-soft); font-size: 13px; font-variant-numeric: tabular-nums; }
 .pager { flex-wrap: nowrap; white-space: nowrap; }
 .pager button {
+  display: grid;
+  place-items: center;
   width: 44px;
   height: 44px;
   border: 1px solid var(--line);
@@ -294,8 +298,8 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
   display: grid;
   place-items: center;
 }
-.picked-ad { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
-.picked-ad img { width: 160px; height: 200px; object-fit: cover; border-radius: 4px; background: var(--paper-sunken); }
+.picked-ad { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 16px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+.picked-ad img { width: 200px; height: 250px; object-fit: cover; border-radius: 4px; background: var(--paper-sunken); }
 .picked-ad h3 { margin: 0; font-size: 16px; font-weight: 600; }
 .meta { margin: 2px 0 6px; color: var(--ink-soft); font-size: 13px; }
 .copy { margin: 0; font-size: 13px; color: var(--ink); }
@@ -352,11 +356,12 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
 .compare-head span, .compare label { font-size: 13px; color: var(--ink-soft); }
 .row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px 52px;
+  grid-template-columns: minmax(0, 1fr) minmax(72px, 140px) 72px;
   gap: 8px;
   align-items: center;
   width: 100%;
-  padding: 6px 4px;
+  min-height: 44px;
+  padding: 8px 4px;
   border: 0;
   border-top: 1px solid var(--line);
   background: transparent;
@@ -370,17 +375,18 @@ button { transition: background-color 120ms ease, border-color 120ms ease, color
 .share { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; font-size: 14px; }
 .share small { display: block; font-weight: 400; color: var(--ink-faint); font-size: 11px; }
 
+.patterns { min-width: 0; }
 .pattern-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
 .pattern-grid .card { margin-top: 0; height: 100%; display: flex; flex-direction: column; }
 .pattern-grid .more { margin-top: auto; }
-.patterns h2 { margin-bottom: 4px; }
-.intro { margin: 0 0 12px; font-size: 13px; color: var(--ink-soft); }
-.card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-top: 12px; }
-.card .dim { margin: 0; font-size: 13px; color: var(--ink-soft); font-weight: 400; letter-spacing: 0; text-transform: none; }
-.card h3 { margin: 4px 0 8px; font-size: 16px; font-weight: 600; line-height: 1.3; }
-.stat { display: flex; align-items: baseline; gap: 8px; }
-.stat strong { font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
-.stat span { font-size: 13px; color: var(--ink-soft); }
+.patterns h2 { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+.intro { margin: 0 0 12px; font-size: 14px; color: var(--ink-soft); max-width: 68ch; }
+.card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; margin-top: 12px; }
+.card .dim { margin: 0; font-size: 14px; color: var(--ink-soft); font-weight: 400; letter-spacing: 0; text-transform: none; }
+.card h3 { margin: 4px 0 12px; font-size: 18px; font-weight: 600; line-height: 1.3; }
+.stat { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 2px; align-items: center; margin: 0; }
+.stat strong { grid-column: 1; grid-row: 1 / span 2; font-size: 40px; font-weight: 500; font-variant-numeric: tabular-nums; line-height: 1; }
+.stat span { grid-column: 2; font-size: 14px; color: var(--ink-soft); }
 .lift { color: var(--lime-deep); font-weight: 500; }
 .card p { margin: 8px 0 0; font-size: 13px; color: var(--ink); }
 .examples { display: flex; gap: 6px; margin-top: 10px; }
@@ -420,8 +426,8 @@ dialog .close {
   position: absolute;
   top: 12px;
   right: 12px;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   border: 1px solid var(--line);
   border-radius: var(--control);
   background: var(--paper);
@@ -471,18 +477,19 @@ html[data-clean] .bar { display: none; }
     background: var(--paper);
   }
   .rail nav { display: flex; flex-direction: row; flex: 1; gap: 4px; min-width: 0; }
-  .rail nav button { flex: 1; min-height: 44px; padding: 4px 6px; }
+  .rail nav button { flex: 1; flex-direction: row; align-items: center; justify-content: center; min-height: 44px; padding: 4px 6px; }
   .rail-hint { display: none; }
-  .rail-out { margin-top: 0; flex-shrink: 0; }
+  .rail-out { margin-top: 0; flex-shrink: 0; display: inline-flex; align-items: center; min-height: 44px; }
   .sheet { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .plot { height: 280px; }
-  .bar { flex-wrap: wrap; gap: 8px; }
+  .bar { top: 61px; flex-wrap: wrap; gap: 8px; }
   .batch-name { flex: 1; }
   .bar-actions { flex: 1 0 100%; margin-left: 0; flex-wrap: wrap; }
   .archive-head { align-items: flex-start; flex-wrap: wrap; }
   .pager { margin-left: auto; }
-  .picked-ad { grid-template-columns: 96px minmax(0, 1fr); }
-  .picked-ad img { width: 96px; height: 120px; }
+  .picked-ad { grid-template-columns: 140px minmax(0, 1fr); }
+  .picked-ad img { width: 140px; height: 176px; }
+  .stat strong { font-size: 32px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -237,13 +237,13 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
             </div>
             <div className="pager">
               <button type="button" aria-label="Previous ads" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
-                ‹
+                <Chevron direction="left" />
               </button>
               <span>
                 {filtered.length ? `${page * PAGE_SIZE + 1}–${Math.min(filtered.length, (page + 1) * PAGE_SIZE)}` : "0"} of {filtered.length}
               </span>
               <button type="button" aria-label="Next ads" disabled={page >= pages - 1} onClick={() => setPage((value) => value + 1)}>
-                ›
+                <Chevron direction="right" />
               </button>
             </div>
           </div>
@@ -385,6 +385,14 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
       ) : null}
 
     </div>
+  );
+}
+
+function Chevron({ direction }: { direction: "left" | "right" }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+      <path d={direction === "left" ? "M10 3.5 5.5 8 10 12.5" : "M6 3.5 10.5 8 6 12.5"} fill="none" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
   );
 }
 
@@ -628,7 +636,7 @@ function Patterns({
 }) {
   const byId = new Map(ads.map((ad) => [ad.id, ad]));
   return (
-    <section id="patterns" className={`panel patterns ${visible ? "" : "hidden-cards"}`} aria-label="Patterns worth testing" aria-hidden={visible ? undefined : true}>
+    <section id="patterns" className={`patterns ${visible ? "" : "hidden-cards"}`} aria-label="Patterns worth testing" aria-hidden={visible ? undefined : true}>
       <h2>Patterns worth testing</h2>
       <p className="intro">Three findings from the ads that ran 60 days or more: the format, the hook, and the offer. Each one says what to try next.</p>
       <div className="pattern-grid">
@@ -640,10 +648,8 @@ function Patterns({
           </h3>
           <p className="stat">
             <strong>{finding.share === null ? "—" : `${Math.round(finding.share * 100)}%`}</strong>
-            <span>
-              ran 60 days or more
-              {finding.lift !== null ? <span className="lift"> {finding.lift.toFixed(1)}× the average here</span> : null}
-            </span>
+            <span>ran 60 days or more</span>
+            {finding.lift !== null ? <span className="lift">{finding.lift.toFixed(1)}× the average here</span> : null}
           </p>
           <p>
             {finding.observation} {finding.comparisonLine}
