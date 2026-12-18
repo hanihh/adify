@@ -53,6 +53,7 @@ export default Alchemy.Stack(
     const media = yield* Cloudflare.R2.Bucket("Media");
     const db = yield* Cloudflare.D1.Database("Db");
     const project = yield* Cloudflare.Pages.Project("Site", {
+      // Host is always adify: https://adify.pages.dev and https://*.adify.pages.dev
       name: "adify",
       productionBranch: "main",
       buildConfig: {

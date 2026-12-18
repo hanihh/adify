@@ -21,6 +21,7 @@ The original product manual is [docs/ad-researcher.md](docs/ad-researcher.md). B
 
 ## Hard rules
 
+- The public host is always `adify`: `https://adify.pages.dev` and preview `https://*.adify.pages.dev`. Do not invent another Pages project name.
 - Do not deploy, plan, or dev against Cloudflare. No `alchemy deploy`, `alchemy plan`, `alchemy dev`, `wrangler pages deploy`, `wrangler deploy`, or a Git integration that builds on Cloudflare. Preparing the project is allowed. Creating cloud resources is not.
 - Do not commit `.env`, and do not print secret values. Provider keys live in the GitHub environment `production` ([docs/KEYS.md](docs/KEYS.md)). The app may say whether a key is set.
 - Do not invent a metric, a quote, a cost, or a brand. Every number on screen comes from the batch.

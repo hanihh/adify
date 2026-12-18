@@ -1,6 +1,7 @@
 # Local Pages description. Do not deploy.
 # `wrangler pages dev` is allowed only without --remote.
 # The database id is a local placeholder, not a Cloudflare resource.
+# Host is always adify: https://adify.pages.dev and https://*.adify.pages.dev
 name = "adify"
 pages_build_output_dir = "web/dist"
 compatibility_date = "2026-12-18"

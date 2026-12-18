@@ -2,6 +2,15 @@
 
 The site Pages will eventually serve is a static Vite build plus Functions. This document is the preparation. Following it does not create a Pages project.
 
+## Host
+
+The host is always `adify`.
+
+- Production: `https://adify.pages.dev`
+- Previews: `https://*.adify.pages.dev`
+
+The Pages project `name` in `wrangler.toml` and `alchemy.run.ts` is `adify`. Do not generate another project name, subdomain, or Access application hostname. Google Access, when it is attached, covers those two hostnames only: the production name with the wildcard removed, and the preview wildcard put back as its own application. The Allow identity is `hani.hawasli@gmail.com`, Google is the only login, and the session is 24 hours.
+
 ## Files to add
 
 These are the contract. Add them in the new app, not by converting the Next app in place.
