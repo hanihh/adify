@@ -8,3 +8,5 @@ data/
 .alchemy/
 .wrangler/
 web/dist/
+web/public/frames/
+web/public/fonts/
