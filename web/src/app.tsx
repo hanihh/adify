@@ -221,7 +221,10 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
       <div className="bench">
         <section id="archive" className="panel" aria-label="Ad archive">
           <div className="archive-head">
-            <h2>Ad archive</h2>
+            <div>
+              <h2>Ad archive</h2>
+              <p className="chapter">Every ad in this reading. Select one to see how long it ran and its seven labels.</p>
+            </div>
             <div className="pager">
               <button type="button" aria-label="Previous ads" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
                 ‹
@@ -495,7 +498,10 @@ function Graph({
   return (
     <section id="longevity" className="panel" aria-label="What ran the longest">
       <div className="graph-head">
-        <h2>What ran the longest</h2>
+        <div>
+          <h2>What ran the longest</h2>
+          <p className="chapter">Each picture is one creative. Further right means it ran longer. The pale field starts at 60 days.</p>
+        </div>
       </div>
       <p className="counts">
         <span>
@@ -617,7 +623,7 @@ function Patterns({
   return (
     <section id="patterns" className={`panel patterns ${visible ? "" : "hidden-cards"}`} aria-label="Patterns worth testing" aria-hidden={visible ? undefined : true}>
       <h2>Patterns worth testing</h2>
-      <p className="intro">The format, hook and offer that ran the longest in these ads.</p>
+      <p className="intro">Three findings from the ads that ran 60 days or more: the format, the hook, and the offer. Each one says what to try next.</p>
       {findings.map((finding) => (
         <article key={finding.dimension} className="card">
           <p className="dim">{title(finding.dimension)}</p>

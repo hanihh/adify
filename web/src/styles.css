@@ -186,8 +186,16 @@ img { display: block; max-width: 100%; }
   text-align: left;
   font-size: 14px;
 }
+.rail nav button { display: flex; flex-direction: column; align-items: flex-start; gap: 0; min-height: 44px; }
+.rail-name { font-size: 14px; color: var(--ink); }
+.rail-hint { font-size: 12px; font-weight: 400; color: var(--ink-faint); }
+.expect { margin: 0 0 24px; display: flex; flex-direction: column; gap: 12px; }
+.expect div { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 8px; }
+.expect dt { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); }
+.expect dd { margin: 0; font-size: 14px; color: var(--ink-soft); }
 .rail nav button[aria-current="step"] { background: var(--paper-raised); font-weight: 600; }
 .rail nav button:disabled { color: var(--ink-faint); cursor: default; }
+.rail nav button:disabled .rail-name { color: var(--ink-faint); font-weight: 400; }
 .rail-out { margin-top: auto; color: var(--ink-soft); }
 .column { min-width: 0; }
 .status { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
@@ -209,6 +217,7 @@ img { display: block; max-width: 100%; }
   padding: var(--panel);
 }
 .panel h2 { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: 0; }
+.chapter { margin: 4px 0 0; font-size: 13px; color: var(--ink-soft); max-width: 62ch; }
 
 .archive-head, .graph-head {
   display: flex;

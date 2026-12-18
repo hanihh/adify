@@ -7,13 +7,10 @@ type Step = "brand" | "product" | "generating" | "reading";
 const ACCOUNT = "adify.account";
 const JOB = "adify.job";
 
-const STEPS: { id: Step | "archive" | "longevity" | "patterns"; label: string }[] = [
-  { id: "brand", label: "Brand" },
-  { id: "product", label: "Product" },
-  { id: "reading", label: "Reading" },
-  { id: "archive", label: "Archive" },
-  { id: "longevity", label: "Longevity" },
-  { id: "patterns", label: "Patterns" },
+const STEPS: { id: Step; label: string; hint: string }[] = [
+  { id: "brand", label: "Brand", hint: "You name the page" },
+  { id: "product", label: "Product", hint: "You name what it sells" },
+  { id: "reading", label: "Reading", hint: "You see what stayed live" },
 ];
 
 function readAccount() {
@@ -64,14 +61,10 @@ export function App() {
     );
   }
 
-  const jump = (id: string) => {
+  const jump = (id: Step) => {
     if (id === "brand") setStep("brand");
-    else if (id === "product") setStep(brand.trim().length >= 2 ? "product" : "brand");
+    else if (id === "product" && brand.trim().length >= 2) setStep("product");
     else if (id === "reading" && job) setStep("reading");
-    else if (job && (id === "archive" || id === "longevity" || id === "patterns")) {
-      setStep("reading");
-      requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: "start" }));
-    }
   };
 
   return (
@@ -135,7 +128,7 @@ function Rail({
   step: Step;
   job: Job | null;
   brand: string;
-  onJump: (id: string) => void;
+  onJump: (id: Step) => void;
   onSignOut: () => void;
 }) {
   const current = step === "generating" ? "reading" : step;
@@ -144,11 +137,12 @@ function Rail({
       <p className="word">Adify</p>
       <nav aria-label="Reading steps">
         {STEPS.map((item) => {
-          const open = item.id === "brand" || item.id === "product" ? item.id === "brand" || brand.trim().length >= 2 : Boolean(job);
-          const here = item.id === current || (step === "reading" && item.id === "reading");
+          const open = item.id === "brand" || (item.id === "product" && brand.trim().length >= 2) || (item.id === "reading" && Boolean(job));
+          const here = item.id === current;
           return (
             <button key={item.id} type="button" disabled={!open} aria-current={here ? "step" : undefined} onClick={() => onJump(item.id)}>
-              {item.label}
+              <span className="rail-name">{item.label}</span>
+              <span className="rail-hint">{item.hint}</span>
             </button>
           );
         })}
@@ -157,6 +151,25 @@ function Rail({
         Sign out
       </button>
     </aside>
+  );
+}
+
+function Expect({ give, does, get }: { give: string; does: string; get: string }) {
+  return (
+    <dl className="expect">
+      <div>
+        <dt>You give</dt>
+        <dd>{give}</dd>
+      </div>
+      <div>
+        <dt>This step</dt>
+        <dd>{does}</dd>
+      </div>
+      <div>
+        <dt>You get</dt>
+        <dd>{get}</dd>
+      </div>
+    </dl>
   );
 }
 
@@ -177,7 +190,11 @@ function Login({ onContinue }: { onContinue: () => void }) {
       <div className="gate-card">
         <p className="word">Adify</p>
         <h1>Sign in</h1>
-        <p className="lede">See which creatives stay live.</p>
+        <Expect
+          give="Your Google account."
+          does="Opens a workspace in this browser."
+          get="The brand step. No ads are collected."
+        />
         <button type="button" className="google" onClick={onContinue}>
           <GoogleMark />
           Continue with Google
@@ -203,7 +220,11 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
     <main className="start">
       <form className="gate-card" onSubmit={submit}>
         <h1>Brand</h1>
-        <p className="lede">Whose ads should this reading follow?</p>
+        <Expect
+          give="The brand or the Facebook page."
+          does="Keeps the name. It does not search Meta."
+          get="The product step."
+        />
         <div className="stack">
           <label className="field">
             Brand or page
@@ -234,7 +255,11 @@ function ProductStep({ product, onChange, onGenerate }: { product: string; onCha
     <main className="start">
       <form className="gate-card" onSubmit={submit}>
         <h1>Product</h1>
-        <p className="lede">What do those ads sell?</p>
+        <Expect
+          give="What those ads sell."
+          does="Starts the reading."
+          get="A contact sheet, a 60-day graph, and three patterns. The pictures are the sample set."
+        />
         <div className="stack">
           <label className="field">
             Product
@@ -273,8 +298,12 @@ function Generating({ onDone }: { onDone: () => void }) {
   return (
     <main className="start">
       <div className="gate-card">
-        <h1>Reading</h1>
-        <p className="lede">This reading uses the sample creatives.</p>
+        <h1>Laying out the reading</h1>
+        <Expect
+          give="Nothing else."
+          does="Places the sample creatives. Nothing is collected from Meta."
+          get="The sheet, then the graph, then the patterns."
+        />
         <ol className="status">
           {LINES.map((line, index) => (
             <li key={line} className={index < phase ? "done" : index === phase ? "now" : ""}>
