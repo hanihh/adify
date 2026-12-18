@@ -139,8 +139,12 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
   }, [time, settled, reduced, firstIndex, batch.ads]);
 
   useEffect(() => {
-    if (picked || settled) return;
-    setPage(Math.floor(Math.max(0, read - 1) / PAGE_SIZE));
+    if (picked) return;
+    if (!settled) {
+      setPage(Math.floor(Math.max(0, read - 1) / PAGE_SIZE));
+      return;
+    }
+    setPage(0);
   }, [read, picked, settled]);
 
   useEffect(() => {
@@ -212,8 +216,14 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
       <header className="bar">
         <span className="batch-name">{readingName}</span>
         <div className="bar-actions">
-          <button type="button" className="primary" onClick={replay}>
+          <button type="button" className="quiet" onClick={replay}>
             Play again
+          </button>
+          <button type="button" className="quiet" onClick={() => download(batch)}>
+            Export
+          </button>
+          <button type="button" className="primary" onClick={onNew}>
+            New reading
           </button>
         </div>
       </header>
@@ -393,14 +403,14 @@ function Selected({ ad }: { ad: Ad }) {
   const opening = openingOf(ad);
   const full = (ad.transcript || ad.text).trim();
   return (
-    <article className="selected" aria-label="Selected ad">
+    <article className="picked-ad" aria-label="Selected ad">
       <img src={ad.frame} alt="" />
       <div>
         <h3>{ad.brand}</h3>
         <p className="meta">{ranLabel(ad)}</p>
         <p className={open ? "copy" : "copy clamp"}>{open ? full : opening}</p>
         {full.length > opening.length ? (
-          <button type="button" className="linkish" onClick={() => setOpen((value) => !value)}>
+          <button type="button" className="linkish rest" onClick={() => setOpen((value) => !value)}>
             {open ? "Show less" : "Read the rest"}
           </button>
         ) : null}
@@ -498,10 +508,7 @@ function Graph({
   return (
     <section id="longevity" className="panel" aria-label="What ran the longest">
       <div className="graph-head">
-        <div>
-          <h2>What ran the longest</h2>
-          <p className="chapter">Each picture is one creative. Further right means it ran longer. The pale field starts at 60 days.</p>
-        </div>
+        <h2>What ran the longest</h2>
       </div>
       <p className="counts">
         <span>
@@ -624,6 +631,7 @@ function Patterns({
     <section id="patterns" className={`panel patterns ${visible ? "" : "hidden-cards"}`} aria-label="Patterns worth testing" aria-hidden={visible ? undefined : true}>
       <h2>Patterns worth testing</h2>
       <p className="intro">Three findings from the ads that ran 60 days or more: the format, the hook, and the offer. Each one says what to try next.</p>
+      <div className="pattern-grid">
       {findings.map((finding) => (
         <article key={finding.dimension} className="card">
           <p className="dim">{title(finding.dimension)}</p>
@@ -653,6 +661,7 @@ function Patterns({
           </button>
         </article>
       ))}
+      </div>
       <p className="footnote">Only groups with at least {findings[0]?.minimumGroupSize ?? 5} dated ads are ranked.</p>
     </section>
   );

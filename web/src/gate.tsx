@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Bench } from "./app";
+import { loadDemo } from "./batch";
 
 type Job = { brand: string; product: string };
 type Step = "brand" | "product" | "generating" | "reading";
@@ -85,6 +86,7 @@ export function App() {
           <ProductStep
             product={product}
             onChange={setProduct}
+            onBack={() => setStep("brand")}
             onGenerate={(value) => {
               setProduct(value);
               setStep("generating");
@@ -173,6 +175,17 @@ function Expect({ give, does, get }: { give: string; does: string; get: string }
   );
 }
 
+function SampleSheet({ count, arrived = count }: { count: number; arrived?: number }) {
+  const ads = useMemo(() => loadDemo().ads.slice(0, count), [count]);
+  return (
+    <div className="sample-sheet" style={{ gridTemplateColumns: `repeat(${count > 6 ? 4 : 3}, minmax(0, 1fr))` }}>
+      {ads.map((ad, index) => (
+        <img key={ad.id} src={ad.frame} alt="" className={index < arrived ? "in" : "out"} />
+      ))}
+    </div>
+  );
+}
+
 function GoogleMark() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
@@ -187,9 +200,10 @@ function GoogleMark() {
 function Login({ onContinue }: { onContinue: () => void }) {
   return (
     <main className="gate">
-      <div className="gate-card">
+      <section className="gate-copy">
         <p className="word">Adify</p>
-        <h1>Sign in</h1>
+        <h1>See which creatives stayed live</h1>
+        <p className="lede">A reading is the contact sheet, the 60-day graph, and three patterns.</p>
         <Expect
           give="Your Google account."
           does="Opens a workspace in this browser."
@@ -200,7 +214,11 @@ function Login({ onContinue }: { onContinue: () => void }) {
           Continue with Google
         </button>
         <p className="fine">New and returning accounts use the same sign-in.</p>
-      </div>
+      </section>
+      <aside className="sample" aria-label="Sample reading">
+        <SampleSheet count={12} />
+        <p className="sample-note">Northwind Coaching, the sample reading.</p>
+      </aside>
     </main>
   );
 }
@@ -217,8 +235,9 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
     onContinue(value);
   };
   return (
-    <main className="start">
-      <form className="gate-card" onSubmit={submit}>
+    <main className="step-page">
+      <form onSubmit={submit}>
+        <p className="step-kicker">Step 1 of 3</p>
         <h1>Brand</h1>
         <Expect
           give="The brand or the Facebook page."
@@ -236,11 +255,25 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
           </button>
         </div>
       </form>
+      <aside className="preview" aria-label="What a reading contains">
+        <p className="sample-note">A reading opens on a contact sheet like this.</p>
+        <SampleSheet count={6} />
+      </aside>
     </main>
   );
 }
 
-function ProductStep({ product, onChange, onGenerate }: { product: string; onChange: (value: string) => void; onGenerate: (value: string) => void }) {
+function ProductStep({
+  product,
+  onChange,
+  onGenerate,
+  onBack,
+}: {
+  product: string;
+  onChange: (value: string) => void;
+  onGenerate: (value: string) => void;
+  onBack: () => void;
+}) {
   const [error, setError] = useState("");
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -252,8 +285,9 @@ function ProductStep({ product, onChange, onGenerate }: { product: string; onCha
     onGenerate(value);
   };
   return (
-    <main className="start">
-      <form className="gate-card" onSubmit={submit}>
+    <main className="step-page">
+      <form onSubmit={submit}>
+        <p className="step-kicker">Step 2 of 3</p>
         <h1>Product</h1>
         <Expect
           give="What those ads sell."
@@ -266,11 +300,20 @@ function ProductStep({ product, onChange, onGenerate }: { product: string; onCha
             <input value={product} onChange={(event) => onChange(event.target.value)} autoComplete="off" maxLength={80} />
             {error ? <span className="miss">{error}</span> : null}
           </label>
-          <button type="submit" className="primary block">
-            Generate
-          </button>
+          <div className="actions">
+            <button type="button" className="quiet" onClick={onBack}>
+              Back
+            </button>
+            <button type="submit" className="primary">
+              Generate
+            </button>
+          </div>
         </div>
       </form>
+      <aside className="preview" aria-label="Sample creatives">
+        <p className="sample-note">Generate lays these sample creatives out. Nothing is collected from Meta.</p>
+        <SampleSheet count={6} />
+      </aside>
     </main>
   );
 }
@@ -296,8 +339,9 @@ function Generating({ onDone }: { onDone: () => void }) {
     };
   }, []);
   return (
-    <main className="start">
-      <div className="gate-card">
+    <main className="step-page">
+      <div>
+        <p className="step-kicker">Step 3 of 3</p>
         <h1>Laying out the reading</h1>
         <Expect
           give="Nothing else."
@@ -312,6 +356,9 @@ function Generating({ onDone }: { onDone: () => void }) {
           ))}
         </ol>
       </div>
+      <aside className="preview" aria-hidden>
+        <SampleSheet count={6} arrived={Math.min(6, phase * 2)} />
+      </aside>
     </main>
   );
 }
