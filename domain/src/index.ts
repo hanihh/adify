@@ -1,0 +1,10 @@
+export { OLD_DAYS, adsAxis, daysAxis, graphLayout, longestRunning, marksShown, nearestPoint, readingOrder } from "./graph";
+export { copyBreakdown, patternExamples, researchFindings } from "./findings";
+export { ageDays, families, ranDays, summarize, tenseOf, title } from "./core";
+export type { FamilyGroup, LabAd, LabAdStatus, PatternRow, Tense } from "./core";
+export type { Finding } from "./findings";
+export type { Axis, GraphGroup, GraphMark, GraphPoint, Plot } from "./graph";
+export { DIMENSIONS, type Dimension, type Label, type Labels } from "./schema";
+export { BatchNotFound, DemoUnreadable } from "./errors";
+export { NORTHWIND_RUN_ID, adsFromDemo, analyseAds, longevityOf, parseDemoTables } from "./demo";
+export { Findings, runFindings } from "./findings-service";

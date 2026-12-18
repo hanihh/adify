@@ -1,0 +1,19 @@
+{
+  "name": "@adify/domain",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Effect domain for Adify: pure findings and graph arithmetic, schemas, and services.",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "effect": "4.2.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
