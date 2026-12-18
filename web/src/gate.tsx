@@ -77,7 +77,7 @@ export function App() {
 
   return (
     <div className="shell">
-      <Rail step={step} job={job} brand={brand} onJump={jump} onSignOut={signOut} />
+      <Rail step={step} job={job} brand={brand} product={product} onJump={jump} onSignOut={signOut} />
       <div className="column">
         {step === "brand" ? (
           <BrandStep
@@ -91,6 +91,7 @@ export function App() {
         ) : null}
         {step === "product" ? (
           <ProductStep
+            brand={brand}
             product={product}
             onChange={setProduct}
             onBack={() => setStep("brand")}
@@ -113,7 +114,7 @@ export function App() {
         ) : null}
         {step === "reading" && job ? (
           <Bench
-            readingName={`${job.brand} · ${job.product}`}
+            readingName={`${job.brand}, ${job.product}`}
             onNew={() => {
               sessionStorage.removeItem(JOB);
               setJob(null);
@@ -132,16 +133,23 @@ function Rail({
   step,
   job,
   brand,
+  product,
   onJump,
   onSignOut,
 }: {
   step: Step;
   job: Job | null;
   brand: string;
+  product: string;
   onJump: (id: Step) => void;
   onSignOut: () => void;
 }) {
   const current = step === "generating" ? "reading" : step;
+  const hintFor = (id: Step, fallback: string) => {
+    if (id === "brand" && brand.trim().length >= 2) return brand.trim();
+    if (id === "product" && product.trim().length >= 2) return product.trim();
+    return fallback;
+  };
   return (
     <aside className="rail">
       <p className="word">Adify</p>
@@ -152,7 +160,7 @@ function Rail({
           return (
             <button key={item.id} type="button" disabled={!open} aria-current={here ? "step" : undefined} onClick={() => onJump(item.id)}>
               <span className="rail-name">{item.label}</span>
-              <span className="rail-hint">{item.hint}</span>
+              <span className="rail-hint">{hintFor(item.id, item.hint)}</span>
             </button>
           );
         })}
@@ -213,20 +221,20 @@ function Login({ onContinue, error }: { onContinue: () => void; error: string })
         <h1>See which creatives stayed live</h1>
         <p className="lede">A reading is the contact sheet, the 60-day graph, and three patterns.</p>
         <Expect
-          give="Your Google account."
-          does="Opens a workspace in this browser."
-          get="The brand step. No ads are collected."
+          give="A session on this computer."
+          does="Does not open Google, and does not collect ads."
+          get="The brand step."
         />
-        <button type="button" className="google" onClick={onContinue}>
+        <button type="button" className="google" autoFocus onClick={onContinue}>
           <GoogleMark />
           Continue with Google
         </button>
-        <p className="fine">New and returning accounts use the same sign-in.</p>
+        <p className="fine">New and returning sessions use the same button. Press Enter.</p>
         {error ? <p className="miss">{error}</p> : null}
       </section>
       <aside className="sample" aria-label="Sample reading">
         <SampleSheet count={12} />
-        <p className="sample-note">Northwind Coaching, the sample reading.</p>
+        <p className="sample-note">Northwind Coaching, a fictional sample.</p>
       </aside>
     </main>
   );
@@ -255,11 +263,11 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
         <div className="stack">
           <label className="field">
             Brand or page
-            <input value={brand} onChange={(event) => onChange(event.target.value)} autoComplete="organization" maxLength={80} aria-invalid={error ? true : undefined} aria-describedby="brand-hint" />
-            <span className="hint" id="brand-hint">At least two characters.</span>
-            {error ? <span className="miss">{error}</span> : null}
+            <input value={brand} onChange={(event) => onChange(event.target.value)} autoComplete="organization" maxLength={80} autoFocus aria-invalid={error ? true : undefined} aria-describedby="brand-hint" />
+            <span className="hint" id="brand-hint">A name, for example Northwind Coaching. At least two characters.</span>
+            {error ? <span className="miss" role="alert">{error}</span> : null}
           </label>
-          <button type="submit" className="primary block" disabled={brand.trim().length < 2}>
+          <button type="submit" className="primary block" aria-disabled={brand.trim().length < 2 || undefined}>
             Continue
           </button>
         </div>
@@ -273,17 +281,26 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
 }
 
 function ProductStep({
+  brand,
   product,
   onChange,
   onGenerate,
   onBack,
 }: {
+  brand: string;
   product: string;
   onChange: (value: string) => void;
   onGenerate: (value: string) => void;
   onBack: () => void;
 }) {
   const [error, setError] = useState("");
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const value = product.trim();
@@ -297,6 +314,7 @@ function ProductStep({
     <main className="step-page">
       <form onSubmit={submit}>
         <h1>Product</h1>
+        <p className="named">Brand: {brand.trim() || "Not named yet"}</p>
         <Expect
           give="What those ads sell."
           does="Starts the reading."
@@ -313,17 +331,18 @@ function ProductStep({
               }}
               autoComplete="off"
               maxLength={80}
+              autoFocus
               aria-invalid={error ? true : undefined}
               aria-describedby="product-hint"
             />
             <span className="hint" id="product-hint">At least two characters. Escape returns to Brand.</span>
-            {error ? <span className="miss">{error}</span> : null}
+            {error ? <span className="miss" role="alert">{error}</span> : null}
           </label>
           <div className="actions">
             <button type="button" className="quiet" onClick={onBack}>
               Back
             </button>
-            <button type="submit" className="primary" disabled={product.trim().length < 2}>
+            <button type="submit" className="primary" aria-disabled={product.trim().length < 2 || undefined}>
               Generate
             </button>
           </div>
@@ -337,12 +356,20 @@ function ProductStep({
   );
 }
 
-const LINES = ["The ads are in.", "The creatives are read.", "The patterns are ready."];
+const DONE = ["The ads are in.", "The creatives are read.", "The patterns are ready."];
+const NOW = ["Bringing the ads in.", "Reading the creatives.", "Writing the patterns."];
 
 function Generating({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [phase, setPhase] = useState(0);
   const done = useRef(onDone);
   done.current = onDone;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
@@ -367,15 +394,22 @@ function Generating({ onDone, onCancel }: { onDone: () => void; onCancel: () => 
           get="The sheet, then the graph, then the patterns."
         />
         <ol className="status" aria-live="polite">
-          {LINES.map((line, index) => (
-            <li key={line} className={index < phase ? "done" : index === phase ? "now" : ""}>
-              {line}
-            </li>
-          ))}
+          {DONE.map((line, index) =>
+            index > phase ? null : (
+              <li key={line} className={index < phase ? "done" : "now"}>
+                {index < phase ? line : NOW[index]}
+              </li>
+            ),
+          )}
         </ol>
-        <button type="button" className="quiet" onClick={onCancel}>
-          Cancel
-        </button>
+        <div className="actions">
+          <button type="button" className="quiet" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="button" className="quiet" onClick={onDone}>
+            Show the reading
+          </button>
+        </div>
       </div>
       <aside className="preview" aria-hidden>
         <SampleSheet count={6} arrived={Math.min(6, phase * 2)} />

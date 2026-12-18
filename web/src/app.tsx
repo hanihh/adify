@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import {
   LABEL_ORDER,
   OLD_DAYS,
@@ -64,6 +64,7 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const [saved, setSaved] = useState("");
   const [leaving, setLeaving] = useState(false);
+  const newRef = useRef<HTMLButtonElement>(null);
   const pausedRef = useRef(false);
   const flown = useRef(new Set<string>());
   pausedRef.current = paused;
@@ -216,10 +217,23 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
   return (
     <div className="page" data-state={settled ? "settled" : "playing"} data-batch={batch.id}>
       <header className="bar">
-        <span className="batch-name">{readingName}</span>
+        <div className="batch">
+          <span className="batch-name">{readingName}</span>
+          <span className="live" role="status">
+            {saved || (!settled && paused ? "Paused. Space resumes." : !settled ? "Reading the ads." : "Northwind sample. These pictures are not this brand.")}
+          </span>
+        </div>
         <div className="bar-actions">
-          <button type="button" className="quiet" onClick={replay}>
-            Play again <kbd>R</kbd>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              if (!settled) setPaused((value) => !value);
+              else replay();
+            }}
+          >
+            {!settled && paused ? "Resume" : !settled ? "Pause" : "Play again"}
+            {settled ? <kbd>R</kbd> : null}
           </button>
           <button
             type="button"
@@ -232,22 +246,24 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
           >
             Export
           </button>
-          <button type="button" className="primary" onClick={() => setLeaving(true)}>
+          <button ref={newRef} type="button" className="primary" onClick={() => setLeaving(true)}>
             New reading
           </button>
         </div>
       </header>
-      <p className="keys">R plays the reading again. Space pauses. Arrow keys move the mark.</p>
-      <p className="live" role="status">
-        {saved}
-      </p>
 
       <div className="bench">
+        <a className="skip" href="#longevity">
+          Skip to the graph
+        </a>
+        <a className="skip" href="#patterns">
+          Skip to the patterns
+        </a>
         <section id="archive" className="panel" aria-label="Ad archive">
           <div className="archive-head">
             <div>
               <h2>Ad archive</h2>
-              <p className="chapter">Every ad in this reading. Select one to see how long it ran and its seven labels.</p>
+              <p className="chapter">Select an ad to see how long it ran.</p>
             </div>
             <div className="pager">
               <button type="button" aria-label="Previous ads" disabled={page === 0} onClick={() => setPage((value) => value - 1)}>
@@ -306,7 +322,7 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
               </span>
               <button
                 type="button"
-                className="linkish"
+                className="linkish rest"
                 onClick={() => {
                   setPattern(null);
                   setPage(0);
@@ -370,7 +386,16 @@ export function Bench({ readingName, onNew }: { readingName: string; onNew: () =
           }}
         />
       </div>
-      {leaving ? <Leave onStay={() => setLeaving(false)} onLeave={onNew} /> : null}
+      {leaving ? (
+        <Leave
+          name={readingName}
+          onStay={() => {
+            setLeaving(false);
+            window.setTimeout(() => newRef.current?.focus(), 0);
+          }}
+          onLeave={onNew}
+        />
+      ) : null}
 
       {flyers.length ? (
         <div className="sky" aria-hidden>
@@ -403,7 +428,7 @@ function Chevron({ direction }: { direction: "left" | "right" }) {
   );
 }
 
-function Leave({ onStay, onLeave }: { onStay: () => void; onLeave: () => void }) {
+function Leave({ name, onStay, onLeave }: { name: string; onStay: () => void; onLeave: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -422,7 +447,7 @@ function Leave({ onStay, onLeave }: { onStay: () => void; onLeave: () => void })
       }}
     >
       <h2>Start a new reading?</h2>
-      <p>The names on this one are dropped. Stay if you still want them.</p>
+      <p>This drops {name}. Stay keeps it.</p>
       <div className="actions">
         <button type="button" className="quiet" onClick={onStay}>
           Stay
@@ -540,14 +565,39 @@ function Graph({
     if (point) onSelect(point);
   };
 
-  const onKey = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+  const moveMark = (step: number) => {
     const order = readingOrder(placed);
+    if (!order.length) return;
     const index = order.findIndex((point) => point.key === selectedFamily);
-    const step = event.key === "ArrowRight" || event.key === "ArrowUp" ? 1 : event.key === "ArrowLeft" || event.key === "ArrowDown" ? -1 : 0;
-    if (!step || !order.length) return;
-    event.preventDefault();
-    onSelect(order[Math.min(order.length - 1, Math.max(0, (index < 0 ? 0 : index) + step))]);
+    const next =
+      step === 0 ? 0 : step === 2 ? order.length - 1 : index < 0 ? (step > 0 ? 0 : order.length - 1) : Math.min(order.length - 1, Math.max(0, index + step));
+    onSelect(order[next]);
+    ref.current?.focus({ preventScroll: true });
   };
+  const moveRef = useRef(moveMark);
+  moveRef.current = moveMark;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, dialog[open]")) return;
+      if (event.key === "Home") {
+        event.preventDefault();
+        moveRef.current(0);
+      } else if (event.key === "End") {
+        event.preventDefault();
+        moveRef.current(2);
+      } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
+        event.preventDefault();
+        moveRef.current(1);
+      } else if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
+        event.preventDefault();
+        moveRef.current(-1);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   const yOf = (adsCount: number) => plot.top + plot.height - (Math.min(adsCount, yAxis.max) / yAxis.max) * plot.height;
   const x60 = xOf(OLD_DAYS);
@@ -560,7 +610,7 @@ function Graph({
       <p className="counts">
         <span>
           <i className="swatch old" aria-hidden />
-          Ran 60+ days <b>{oldCount}</b>
+          Past 60 days <b>{oldCount}</b>
         </span>
         <span>
           <i className="swatch" aria-hidden />
@@ -572,9 +622,8 @@ function Graph({
         className="plot"
         role="application"
         tabIndex={0}
-        aria-label="Days an ad ran, increasing to the right. Higher means more ads use that creative."
+        aria-label="Days an ad ran, increasing to the right. Higher means more ads use that creative. Arrow keys move the mark."
         onPointerMove={hit}
-        onKeyDown={onKey}
       >
         <svg className="axes" aria-hidden>
           <rect x={x60} y={plot.top} width={Math.max(0, plot.left + plot.width - x60)} height={plot.height} fill="var(--lime-field)" />
@@ -618,7 +667,13 @@ function Graph({
           );
         })}
       </div>
-      <p className="caption">Each picture is one creative. Further right, it ran longer. Higher up, more ads use it. How long an ad ran is a hint that it works, not proof.</p>
+      <p className="caption">Each picture is one creative. Further right, it ran longer. Higher up, more ads use it. The counts are creatives. Days run are a hint, not proof.</p>
+      <p className="sr" role="status">
+        {(() => {
+          const current = placed.find((point) => point.key === selectedFamily);
+          return current ? `${current.days} days, ${current.ads} ${current.ads === 1 ? "ad" : "ads"}` : "";
+        })()}
+      </p>
       {under.length ? <p className="under-note">{under.length} more underneath. Move the pointer or the arrow keys to reach them.</p> : null}
       <div className="longest">
         {longest.map((point) => (
@@ -638,7 +693,7 @@ function Graph({
               <option value="offer">Offer</option>
             </select>
           </label>
-          <span>Share that ran 60+ days</span>
+          <span>60-day share</span>
         </div>
         {rows.map((row) => (
           <button key={row.key} type="button" className="row" aria-pressed={activePattern === row.key} onClick={() => onPattern(row.key)}>
@@ -675,10 +730,10 @@ function Patterns({
 }) {
   const byId = new Map(ads.map((ad) => [ad.id, ad]));
   return (
-    <section id="patterns" className={`patterns ${visible ? "" : "hidden-cards"}`} aria-label="Patterns worth testing" aria-hidden={visible ? undefined : true}>
+    <section id="patterns" className="patterns" aria-label="Patterns worth testing">
       <h2>Patterns worth testing</h2>
-      <p className="intro">Three findings from the ads that ran 60 days or more: the format, the hook, and the offer. Each one says what to try next.</p>
-      <div className="pattern-grid">
+      <p className="intro">Format, hook, and offer from the ads that ran 60 days or more.</p>
+      <div className={`pattern-grid ${visible ? "" : "waiting"}`} aria-hidden={visible ? undefined : true}>
       {findings.map((finding) => (
         <article key={finding.dimension} className="card">
           <p className="dim">{title(finding.dimension)}</p>
@@ -697,7 +752,7 @@ function Patterns({
           <div className="examples">
             {finding.exampleIds.map((id) => {
               const ad = byId.get(id);
-              return ad ? <img key={id} src={ad.frame} alt="" /> : null;
+              return ad ? <img key={id} src={ad.frame} alt={`${ad.brand}, ${ranLabel(ad)}`} /> : null;
             })}
           </div>
           <p className="try">Try this. {finding.nextTest}</p>
