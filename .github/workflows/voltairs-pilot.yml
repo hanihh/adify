@@ -1,0 +1,147 @@
+name: Voltairs competitor pilot
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/voltairs-pilot.yml']
+permissions:
+  contents: read
+concurrency: voltairs-competitor-pilot
+jobs:
+  collect:
+    if: github.repository == 'hanihh/adify' && github.run_number == 1 && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Collect and classify once
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import {apifyInput,apifyAds} from './src/lib/ad-researcher/data.ts'
+          import {requestFor,parseLabels,DIMENSIONS} from './src/lib/ad-researcher/schema.ts'
+          import {mkdirSync,writeFileSync,appendFileSync} from 'node:fs'
+          import {setTimeout as wait} from 'node:timers/promises'
+          const {APIFY_TOKEN:ap,TYPESAFE_API_KEY:jev}=process.env
+          if(!ap||!jev)throw Error('Missing production provider configuration')
+          const specs=[['Ekster','Ekster vacuum','ekster.com'],['Aerless','Aerless','aerless.com'],['2PackBag','2PackBag','twopackbag.com']]
+          const base='https://api.apify.com/v2/'
+          const report={market:'US',statusFilter:'all',started:new Date().toISOString(),scope:'Keyword sample. Labels use ad text and available preview stills only. Duration is not profitability.',brands:[],jevCalls:0,jevReportedTokens:0}
+          mkdirSync('out',{recursive:true})
+          const save=()=>writeFileSync('out/research.json',JSON.stringify(report,null,2))
+          async function api(url,key,body){
+           const h={Authorization:'Bearer '+key}
+           if(body instanceof FormData)h['TypeSafe-Danger-Zone-Images']='true'
+           else if(body){h['Content-Type']='application/json';body=JSON.stringify(body)}
+           const r=await fetch(url,{headers:h,method:body?'POST':'GET',body,redirect:'error',signal:AbortSignal.timeout(45000)})
+           if(!r.ok)throw Error('HTTP '+r.status)
+           return r.json()
+          }
+          const valid=id=>/^[a-zA-Z0-9_-]{3,80}$/.test(id||'')
+          async function still(s){
+           try{
+            const u=new URL(s)
+            if(u.protocol!=='https:'||u.port||!/(^|\.)(fbcdn\.net|cdninstagram\.com)$/.test(u.hostname))return
+            const r=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(5000)})
+            if(!r.ok||!/^image\/jpeg/i.test(r.headers.get('content-type')||''))return
+            const b=Buffer.from(await r.arrayBuffer())
+            if(b.length<2000000&&b[0]===255&&b[1]===216)return b
+           }catch{}
+          }
+          const seen=new Set(),cache=new Map()
+          let stop=false
+          for(const [brand,q,domain] of specs){
+           const batch={brand,q,ads:[],state:'starting'}
+           report.brands.push(batch);save()
+           try{
+            const url='https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=US&media_type=all&search_type=keyword_unordered&q='+encodeURIComponent(q)
+            const input=apifyInput([url],50,50)
+            let {data:run}=await api(base+'acts/curious_coder~facebook-ads-library-scraper/runs?maxTotalChargeUsd=0.25&timeout=240',ap,input)
+            if(!valid(run?.id))throw Error()
+            batch.runId=run.id;batch.state='collecting';save()
+            for(let n=0;n<55&&['READY','RUNNING','TIMING-OUT','ABORTING'].includes(run.status);n++){
+             await wait(5000)
+             run=(await api(base+'actor-runs/'+batch.runId,ap)).data
+            }
+            batch.actorStatus=run.status;batch.reportedUsd=run.usageTotalUsd??null
+            if(!valid(run.defaultDatasetId)||!['SUCCEEDED','TIMED-OUT','ABORTED'].includes(run.status))throw Error()
+            const rows=(await api(base+'datasets/'+run.defaultDatasetId+'/items?clean=true&limit=50',ap)).slice(0,50)
+            batch.rows=rows.length
+            const {ads,problems}=apifyAds(rows,new Date().toISOString())
+            batch.sourceWarnings=problems.length
+            for(const a of ads){
+             if(!/^\d+$/.test(a.id)||seen.has(a.id))continue
+             const raw=rows.find(x=>String(x.ad_archive_id||x.adArchiveID||x.id)===a.id)
+             const host=(()=>{try{return new URL(raw?.snapshot?.link_url||raw?.snapshot?.cards?.[0]?.link_url).hostname}catch{return ''}})()
+             const match=a.brand.toLowerCase().replace(/[^a-z0-9]/g,'').includes(brand.toLowerCase())||host===domain||host.endsWith('.'+domain)
+             const copy=a.text+' '+a.headline+' '+(raw?.snapshot?.link_url||'')
+             if(!match||!/vacuum|compress|travelpack|packing space|pack (more|twice|[23]x)|baggage fees/i.test(copy))continue
+             seen.add(a.id)
+             const until=a.active===true?a.collectedAt:a.active===false?a.endDate:null
+             const days=a.startDate&&until?Math.floor((Date.parse(until)-Date.parse(a.startDate))/86400000):null
+             const ad={id:a.id,url:a.url,advertiser:a.brand,format:a.kind,copy:a.text.slice(0,3000),headline:a.headline,active:a.active,start:a.startDate,end:a.endDate,days:days>=0?days:null,family:a.family,labels:null}
+             batch.ads.push(ad)
+             if(stop)continue
+             const req=requestFor({text:ad.copy,headline:ad.headline})
+             if(Buffer.byteLength(JSON.stringify(req))>24000)continue
+             const img=await still(a.imageUrl)
+             ad.evidence=img?'copy + preview':'copy only'
+             const fingerprint=JSON.stringify([ad.copy,ad.headline,img?a.imageUrl:null])
+             if(cache.has(fingerprint)){ad.labels=cache.get(fingerprint);continue}
+             let body=req
+             if(img){
+              const id=crypto.randomUUID()
+              req.assets={[id]:{type:'image',part:'frame_0'}}
+              req.state.frames=[{time_seconds:null,image:id}]
+              body=new FormData()
+              body.set('request',new Blob([JSON.stringify(req)],{type:'application/json'}),'request.json')
+              body.set('frame_0',new Blob([img],{type:'image/jpeg'}),'frame.jpg')
+             }
+             // Reserve 500k input tokens per call, 150 calls maximum. No paid POST retry.
+             if(report.jevCalls>=150||report.jevReportedTokens+500000>75000000){stop=true;continue}
+             report.jevCalls++;save()
+             try{
+              const out=await api('https://api.typesafe.ai/v1/systemone',jev,body)
+              const tokens=out.usage?.input_tokens
+              if(!Number.isSafeInteger(tokens)||tokens<0||tokens>500000)stop=true
+              else report.jevReportedTokens+=tokens
+              ad.labels=parseLabels(out);cache.set(fingerprint,ad.labels)
+             }catch(e){stop=true;report.jevError=/^HTTP \d{3}$/.test(e.message)?e.message:'Unconfirmed response or invalid labels'}
+             save()
+            }
+            batch.state=run.status==='SUCCEEDED'?'complete':'partial'
+           }catch(e){batch.state=/^HTTP \d{3}$/.test(e.message)?e.message:'Unconfirmed collection. Check Apify before retrying.'}
+           save()
+          }
+          const lines=['# Voltairs US research','Observed days and label counts only. No sales or spend inference.']
+          for(const b of report.brands){
+           const labeled=b.ads.filter(a=>a.labels)
+           lines.push('## '+b.brand,b.state+' | fetched '+(b.rows??'unknown')+' | relevant '+b.ads.length+' | labeled '+labeled.length)
+           if(!labeled.length||labeled.length!==b.ads.length||b.state!=='complete')process.exitCode=1
+           for(const d of DIMENSIONS){
+            const tally=new Map()
+            for(const a of labeled){const v=a.labels[d].value;tally.set(v,(tally.get(v)||0)+1)}
+            if(tally.size)lines.push('- '+d+' — '+[...tally].sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+v).join(', '))
+           }
+          }
+          report.estimatedJevUsdOnReportedTokens=report.jevReportedTokens*0.042/1e6
+          save()
+          writeFileSync('out/summary.md',lines.join('\n'))
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join('\n'))
+          console.log(lines.join('\n'))
+          JS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: voltairs-us-research
+          path: out/
+          if-no-files-found: warn
+          retention-days: 7
