@@ -1,4 +1,24 @@
-# Ad Researcher
+# Adify
+
+[Open main in GitHub Codespaces](https://codespaces.new/hanihh/adify?ref=main) or open the `main` branch in Cursor with Dev Containers. After the container finishes setup, run `npm --prefix web run dev` and open forwarded port **3780**. Keep the port private. Codespaces usage counts toward your own account quota.
+
+## Run locally
+
+Use Node.js 24 with npm. From a new checkout:
+
+```sh
+git clone --branch main --single-branch https://github.com/hanihh/adify.git
+cd adify
+npm run playground
+```
+
+Open [the playground](http://127.0.0.1:3780). The command installs the locked web dependencies and starts Vite on loopback. For subsequent starts use `npm --prefix web run dev`. Stop with Ctrl+C.
+
+**Try it without keys.** Choose **Continue with Google** (simulated locally), enter **Voltairs** as the brand and **Compression bag** as the product, then choose **Generate** and **Export**. Expect 36 fictional Northwind ads in `northwind-demo.json`. Your input titles the reading. The demo does not authenticate with Google, search Meta, invoke paid APIs or deploy to Cloudflare. Real competitor research runs separately.
+
+To check the web app, run `npm --prefix web run typecheck` and `npm --prefix web run build`. Keep the repository's `demo/` data and `src/app/fonts/` in place. Never commit credentials.
+
+## Original Ad Researcher reference
 
 The rebuilt app is specified in [AGENTS.md](AGENTS.md). Work lands on `main`. The Next.js app below is the reference on port 3777, kept until the Pages app shows the same outcome. Do not deploy it.
 
