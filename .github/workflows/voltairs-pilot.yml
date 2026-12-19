@@ -45,9 +45,10 @@ jobs:
           const sharp=createRequire(process.env.RUNNER_TEMP+'/img/')('sharp')
           const {APIFY_TOKEN:ap,TYPESAFE_API_KEY:jev}=process.env
           if(!ap||!jev)throw Error('Missing production provider configuration')
-          // [brand, keyword, store domain, Facebook page id]. A page id searches that advertiser's own ads.
-          // A keyword like "2PackBag" is split by Meta into "2 pack bag" and returns 50,000+ unrelated ads.
-          const all=[['Ekster','Ekster vacuum','ekster.com'],['Aerless','Aerless','aerless.com'],['2PackBag','2PackBag','twopackbag.com','635304363005056']]
+          // [brand, keyword, store domain, Facebook page id]. With a page id the keyword only filters that advertiser's own ads.
+          // A keyword search alone mixes in other advertisers: "2PackBag" is split by Meta into "2 pack bag" (50,000+ unrelated ads).
+          // Ekster mostly sells wallets, so its page is filtered to "vacuum".
+          const all=[['Ekster','vacuum','ekster.com','1475181792786801'],['Aerless','','aerless.com','612407431964706'],['2PackBag','','twopackbag.com','635304363005056']]
           const ask=process.env.BRANDS||(()=>{try{return JSON.parse(readFileSync('.github/pilot/run.json','utf8')).brands}catch{return ''}})()
           if(typeof ask!=='string'||!ask.trim())throw Error('Say which competitors to research: brands in .github/pilot/run.json or the Run workflow input')
           const pick=ask.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)
@@ -100,8 +101,8 @@ jobs:
            report.brands.push(batch);save()
            try{
             const lib='https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=US&media_type=all'
-            const url=page?lib+'&search_type=page&view_all_page_id='+page:lib+'&search_type=keyword_unordered&q='+encodeURIComponent(q)
-            batch.source=page?'page '+page:'keyword'
+            const url=page?lib+'&search_type=page&view_all_page_id='+page+(q?'&q='+encodeURIComponent(q):''):lib+'&search_type=keyword_unordered&q='+encodeURIComponent(q)
+            batch.source=page?'page '+page+(q?' filtered to '+q:''):'keyword '+q
             const input=apifyInput([url],50,50)
             let {data:run}=await api(base+'acts/curious_coder~facebook-ads-library-scraper/runs?maxTotalChargeUsd=0.25&timeout=240',ap,input)
             if(!valid(run?.id))throw Error()
