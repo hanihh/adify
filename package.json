@@ -9,6 +9,7 @@
     "node": ">=20.9.0"
   },
   "scripts": {
+    "playground": "npm ci --prefix web --no-audit --no-fund && npm --prefix web run dev",
     "setup": "node scripts/setup.mjs",
     "doctor": "node scripts/doctor.mjs",
     "start": "node scripts/start.mjs",
