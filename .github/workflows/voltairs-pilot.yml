@@ -1,6 +1,10 @@
 name: Voltairs competitor pilot
-# Manual only: every run costs money, so editing this file does not start one.
+# Every run costs money, so editing this file does not start one.
+# Start a run with "Run workflow", or by committing .github/pilot/run.json, e.g. {"brands":"2PackBag"}.
 on:
+  push:
+    branches: [main]
+    paths: ['.github/pilot/run.json']
   workflow_dispatch:
     inputs:
       brands:
@@ -29,13 +33,13 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
-          BRANDS: ${{ inputs.brands }}
+          BRANDS: ${{ inputs.brands || '' }}
         shell: bash
         run: |
           node --input-type=module <<'JS'
           import {apifyInput,apifyAds} from './src/lib/ad-researcher/data.ts'
           import {requestFor,parseLabels,DIMENSIONS} from './src/lib/ad-researcher/schema.ts'
-          import {mkdirSync,writeFileSync,appendFileSync} from 'node:fs'
+          import {mkdirSync,writeFileSync,appendFileSync,readFileSync} from 'node:fs'
           import {setTimeout as wait} from 'node:timers/promises'
           import {createRequire} from 'node:module'
           const sharp=createRequire(process.env.RUNNER_TEMP+'/img/')('sharp')
@@ -44,7 +48,9 @@ jobs:
           // [brand, keyword, store domain, Facebook page id]. A page id searches that advertiser's own ads.
           // A keyword like "2PackBag" is split by Meta into "2 pack bag" and returns 50,000+ unrelated ads.
           const all=[['Ekster','Ekster vacuum','ekster.com'],['Aerless','Aerless','aerless.com'],['2PackBag','2PackBag','twopackbag.com','635304363005056']]
-          const pick=(process.env.BRANDS||'all').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)
+          const ask=process.env.BRANDS||(()=>{try{return JSON.parse(readFileSync('.github/pilot/run.json','utf8')).brands}catch{return ''}})()
+          if(typeof ask!=='string'||!ask.trim())throw Error('Say which competitors to research: brands in .github/pilot/run.json or the Run workflow input')
+          const pick=ask.split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)
           const specs=pick.includes('all')?all:all.filter(s=>pick.includes(s[0].toLowerCase()))
           if(!specs.length)throw Error('No known competitor in BRANDS. Use: all, '+all.map(s=>s[0]).join(', '))
           const base='https://api.apify.com/v2/'
