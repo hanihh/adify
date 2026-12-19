@@ -36,7 +36,7 @@ Space on a 4px grid. Page edge 24 to 32. Panel padding 16 to 20. Gap inside a pa
 
 ## Chrome
 
-After sign-in, a vertical step list sits on the left: Brand, Product, Reading. Each row says what that step gives you. The current step is the only one with weight. Archive, longevity, and patterns are chapters of the reading, not extra steps. No black floating pill. The header carries the brand and product, and one action: Play again, once a reading exists. Export and New reading sit at the end of the reading. New reading is the primary button there, lime ground, `--lime-deep` text. Everything else is ink on paper, hairline border, no shadow stack. The archive, the graph, and the patterns stack down the page, each full width.
+After sign-in, a vertical step list sits on the left: Brand, Product, Reading. Each row says what that step gives you. The current step is the only one with weight. Archive, longevity, and patterns are chapters of the reading, not extra steps. No black floating pill. The header carries the reading name, Play again, Export, and New reading. New reading is the primary button, lime ground, `--lime-deep` text. Play again and Export are quiet. New reading asks before it drops the names. Play again shows the R key. While a reading is playing, that button pauses and resumes, and the header says so. Everything else is ink on paper, hairline border, no shadow stack. At a wide screen the reading is three columns, archive, graph, and patterns, so the graph is on screen at 1280×800. At 1100px and below they stack in that order.
 
 Labels are the body face, a step smaller, sentence case, not tracked capitals and not small caps. No eyebrows. No middle-dot metadata strings. No arrows glued to links. No emoji icons. No decorative status dots.
 

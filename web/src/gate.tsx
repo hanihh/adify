@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Bench } from "./app";
+import { loadDemo } from "./batch";
 
 type Job = { brand: string; product: string };
 type Step = "brand" | "product" | "generating" | "reading";
@@ -35,6 +36,7 @@ function readJob(): Job | null {
 
 export function App() {
   const [signedIn, setSignedIn] = useState(readAccount);
+  const [gateError, setGateError] = useState("");
   const [job, setJob] = useState<Job | null>(readJob);
   const [step, setStep] = useState<Step>(readJob() ? "reading" : "brand");
   const [brand, setBrand] = useState(readJob()?.brand ?? "");
@@ -53,9 +55,15 @@ export function App() {
   if (!signedIn) {
     return (
       <Login
+        error={gateError}
         onContinue={() => {
-          sessionStorage.setItem(ACCOUNT, "google");
-          setSignedIn(true);
+          try {
+            sessionStorage.setItem(ACCOUNT, "google");
+            setGateError("");
+            setSignedIn(true);
+          } catch {
+            setGateError("This browser blocked storage. Allow site data for this page, then try again.");
+          }
         }}
       />
     );
@@ -69,7 +77,7 @@ export function App() {
 
   return (
     <div className="shell">
-      <Rail step={step} job={job} brand={brand} onJump={jump} onSignOut={signOut} />
+      <Rail step={step} job={job} brand={brand} product={product} onJump={jump} onSignOut={signOut} />
       <div className="column">
         {step === "brand" ? (
           <BrandStep
@@ -83,8 +91,10 @@ export function App() {
         ) : null}
         {step === "product" ? (
           <ProductStep
+            brand={brand}
             product={product}
             onChange={setProduct}
+            onBack={() => setStep("brand")}
             onGenerate={(value) => {
               setProduct(value);
               setStep("generating");
@@ -93,6 +103,7 @@ export function App() {
         ) : null}
         {step === "generating" ? (
           <Generating
+            onCancel={() => setStep("product")}
             onDone={() => {
               const next = { brand: brand.trim(), product: product.trim() };
               sessionStorage.setItem(JOB, JSON.stringify(next));
@@ -103,7 +114,7 @@ export function App() {
         ) : null}
         {step === "reading" && job ? (
           <Bench
-            readingName={`${job.brand} · ${job.product}`}
+            readingName={`${job.brand}, ${job.product}`}
             onNew={() => {
               sessionStorage.removeItem(JOB);
               setJob(null);
@@ -122,16 +133,23 @@ function Rail({
   step,
   job,
   brand,
+  product,
   onJump,
   onSignOut,
 }: {
   step: Step;
   job: Job | null;
   brand: string;
+  product: string;
   onJump: (id: Step) => void;
   onSignOut: () => void;
 }) {
   const current = step === "generating" ? "reading" : step;
+  const hintFor = (id: Step, fallback: string) => {
+    if (id === "brand" && brand.trim().length >= 2) return brand.trim();
+    if (id === "product" && product.trim().length >= 2) return product.trim();
+    return fallback;
+  };
   return (
     <aside className="rail">
       <p className="word">Adify</p>
@@ -142,7 +160,7 @@ function Rail({
           return (
             <button key={item.id} type="button" disabled={!open} aria-current={here ? "step" : undefined} onClick={() => onJump(item.id)}>
               <span className="rail-name">{item.label}</span>
-              <span className="rail-hint">{item.hint}</span>
+              <span className="rail-hint">{hintFor(item.id, item.hint)}</span>
             </button>
           );
         })}
@@ -173,6 +191,17 @@ function Expect({ give, does, get }: { give: string; does: string; get: string }
   );
 }
 
+function SampleSheet({ count, arrived = count }: { count: number; arrived?: number }) {
+  const ads = useMemo(() => loadDemo().ads.slice(0, count), [count]);
+  return (
+    <div className="sample-sheet" style={{ gridTemplateColumns: `repeat(${count > 6 ? 4 : 3}, minmax(0, 1fr))` }}>
+      {ads.map((ad, index) => (
+        <img key={ad.id} src={ad.frame} alt="" className={index < arrived ? "in" : "out"} />
+      ))}
+    </div>
+  );
+}
+
 function GoogleMark() {
   return (
     <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
@@ -184,23 +213,29 @@ function GoogleMark() {
   );
 }
 
-function Login({ onContinue }: { onContinue: () => void }) {
+function Login({ onContinue, error }: { onContinue: () => void; error: string }) {
   return (
     <main className="gate">
-      <div className="gate-card">
+      <section className="gate-copy">
         <p className="word">Adify</p>
-        <h1>Sign in</h1>
+        <h1>See which creatives stayed live</h1>
+        <p className="lede">A reading is the contact sheet, the 60-day graph, and three patterns.</p>
         <Expect
-          give="Your Google account."
-          does="Opens a workspace in this browser."
-          get="The brand step. No ads are collected."
+          give="A session on this computer."
+          does="Does not open Google, and does not collect ads."
+          get="The brand step."
         />
-        <button type="button" className="google" onClick={onContinue}>
+        <button type="button" className="google" autoFocus onClick={onContinue}>
           <GoogleMark />
           Continue with Google
         </button>
-        <p className="fine">New and returning accounts use the same sign-in.</p>
-      </div>
+        <p className="fine">New and returning sessions use the same button. Press Enter.</p>
+        {error ? <p className="miss">{error}</p> : null}
+      </section>
+      <aside className="sample" aria-label="Sample reading">
+        <SampleSheet count={12} />
+        <p className="sample-note">Northwind Coaching, a fictional sample.</p>
+      </aside>
     </main>
   );
 }
@@ -211,14 +246,14 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
     event.preventDefault();
     const value = brand.trim();
     if (value.length < 2) {
-      setError("Add the brand or page.");
+      setError("Use at least two characters. What you typed stays in the field.");
       return;
     }
     onContinue(value);
   };
   return (
-    <main className="start">
-      <form className="gate-card" onSubmit={submit}>
+    <main className="step-page">
+      <form onSubmit={submit}>
         <h1>Brand</h1>
         <Expect
           give="The brand or the Facebook page."
@@ -228,33 +263,58 @@ function BrandStep({ brand, onChange, onContinue }: { brand: string; onChange: (
         <div className="stack">
           <label className="field">
             Brand or page
-            <input value={brand} onChange={(event) => onChange(event.target.value)} autoComplete="organization" maxLength={80} />
-            {error ? <span className="miss">{error}</span> : null}
+            <input value={brand} onChange={(event) => onChange(event.target.value)} autoComplete="organization" maxLength={80} autoFocus aria-invalid={error ? true : undefined} aria-describedby="brand-hint" />
+            <span className="hint" id="brand-hint">A name, for example Northwind Coaching. At least two characters.</span>
+            {error ? <span className="miss" role="alert">{error}</span> : null}
           </label>
-          <button type="submit" className="primary block">
+          <button type="submit" className="primary block" aria-disabled={brand.trim().length < 2 || undefined}>
             Continue
           </button>
         </div>
       </form>
+      <aside className="preview" aria-label="What a reading contains">
+        <p className="sample-note">A reading opens on a contact sheet like this.</p>
+        <SampleSheet count={6} />
+      </aside>
     </main>
   );
 }
 
-function ProductStep({ product, onChange, onGenerate }: { product: string; onChange: (value: string) => void; onGenerate: (value: string) => void }) {
+function ProductStep({
+  brand,
+  product,
+  onChange,
+  onGenerate,
+  onBack,
+}: {
+  brand: string;
+  product: string;
+  onChange: (value: string) => void;
+  onGenerate: (value: string) => void;
+  onBack: () => void;
+}) {
   const [error, setError] = useState("");
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     const value = product.trim();
     if (value.length < 2) {
-      setError("Add the product.");
+      setError("Use at least two characters. What you typed stays in the field.");
       return;
     }
     onGenerate(value);
   };
   return (
-    <main className="start">
-      <form className="gate-card" onSubmit={submit}>
+    <main className="step-page">
+      <form onSubmit={submit}>
         <h1>Product</h1>
+        <p className="named">Brand: {brand.trim() || "Not named yet"}</p>
         <Expect
           give="What those ads sell."
           does="Starts the reading."
@@ -263,24 +323,53 @@ function ProductStep({ product, onChange, onGenerate }: { product: string; onCha
         <div className="stack">
           <label className="field">
             Product
-            <input value={product} onChange={(event) => onChange(event.target.value)} autoComplete="off" maxLength={80} />
-            {error ? <span className="miss">{error}</span> : null}
+            <input
+              value={product}
+              onChange={(event) => onChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") onBack();
+              }}
+              autoComplete="off"
+              maxLength={80}
+              autoFocus
+              aria-invalid={error ? true : undefined}
+              aria-describedby="product-hint"
+            />
+            <span className="hint" id="product-hint">At least two characters. Escape returns to Brand.</span>
+            {error ? <span className="miss" role="alert">{error}</span> : null}
           </label>
-          <button type="submit" className="primary block">
-            Generate
-          </button>
+          <div className="actions">
+            <button type="button" className="quiet" onClick={onBack}>
+              Back
+            </button>
+            <button type="submit" className="primary" aria-disabled={product.trim().length < 2 || undefined}>
+              Generate
+            </button>
+          </div>
         </div>
       </form>
+      <aside className="preview" aria-label="Sample creatives">
+        <p className="sample-note">Generate lays these sample creatives out. Nothing is collected from Meta.</p>
+        <SampleSheet count={6} />
+      </aside>
     </main>
   );
 }
 
-const LINES = ["The ads are in.", "The creatives are read.", "The patterns are ready."];
+const DONE = ["The ads are in.", "The creatives are read.", "The patterns are ready."];
+const NOW = ["Bringing the ads in.", "Reading the creatives.", "Writing the patterns."];
 
-function Generating({ onDone }: { onDone: () => void }) {
+function Generating({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const [phase, setPhase] = useState(0);
   const done = useRef(onDone);
   done.current = onDone;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onCancel();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onCancel]);
   useEffect(() => {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduced) {
@@ -296,22 +385,35 @@ function Generating({ onDone }: { onDone: () => void }) {
     };
   }, []);
   return (
-    <main className="start">
-      <div className="gate-card">
+    <main className="step-page">
+      <div>
         <h1>Laying out the reading</h1>
         <Expect
           give="Nothing else."
           does="Places the sample creatives. Nothing is collected from Meta."
           get="The sheet, then the graph, then the patterns."
         />
-        <ol className="status">
-          {LINES.map((line, index) => (
-            <li key={line} className={index < phase ? "done" : index === phase ? "now" : ""}>
-              {line}
-            </li>
-          ))}
+        <ol className="status" aria-live="polite">
+          {DONE.map((line, index) =>
+            index > phase ? null : (
+              <li key={line} className={index < phase ? "done" : "now"}>
+                {index < phase ? line : NOW[index]}
+              </li>
+            ),
+          )}
         </ol>
+        <div className="actions">
+          <button type="button" className="quiet" onClick={onCancel}>
+            Cancel
+          </button>
+          <button type="button" className="quiet" onClick={onDone}>
+            Show the reading
+          </button>
+        </div>
       </div>
+      <aside className="preview" aria-hidden>
+        <SampleSheet count={6} arrived={Math.min(6, phase * 2)} />
+      </aside>
     </main>
   );
 }
