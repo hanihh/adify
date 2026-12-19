@@ -1,9 +1,12 @@
 name: Voltairs competitor pilot
+# Manual only: every run costs money, so editing this file does not start one.
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/voltairs-pilot.yml']
+    inputs:
+      brands:
+        description: 'Competitors to research, comma separated, or all'
+        default: all
+        required: true
 permissions:
   contents: read
 concurrency: voltairs-competitor-pilot
@@ -26,6 +29,7 @@ jobs:
         env:
           APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
           TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
+          BRANDS: ${{ inputs.brands }}
         shell: bash
         run: |
           node --input-type=module <<'JS'
@@ -37,7 +41,12 @@ jobs:
           const sharp=createRequire(process.env.RUNNER_TEMP+'/img/')('sharp')
           const {APIFY_TOKEN:ap,TYPESAFE_API_KEY:jev}=process.env
           if(!ap||!jev)throw Error('Missing production provider configuration')
-          const specs=[['Ekster','Ekster vacuum','ekster.com'],['Aerless','Aerless','aerless.com'],['2PackBag','2PackBag','twopackbag.com']]
+          // [brand, keyword, store domain, Facebook page id]. A page id searches that advertiser's own ads.
+          // A keyword like "2PackBag" is split by Meta into "2 pack bag" and returns 50,000+ unrelated ads.
+          const all=[['Ekster','Ekster vacuum','ekster.com'],['Aerless','Aerless','aerless.com'],['2PackBag','2PackBag','twopackbag.com','635304363005056']]
+          const pick=(process.env.BRANDS||'all').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)
+          const specs=pick.includes('all')?all:all.filter(s=>pick.includes(s[0].toLowerCase()))
+          if(!specs.length)throw Error('No known competitor in BRANDS. Use: all, '+all.map(s=>s[0]).join(', '))
           const base='https://api.apify.com/v2/'
           const report={market:'US',statusFilter:'all',started:new Date().toISOString(),scope:'Keyword sample. Labels use ad text and available preview stills only. Duration is not profitability.',brands:[],jevCalls:0,jevReportedTokens:0}
           mkdirSync('out',{recursive:true})
@@ -80,11 +89,13 @@ jobs:
           let refused=0
           report.jevErrors=[]
           let stop=false
-          for(const [brand,q,domain] of specs){
+          for(const [brand,q,domain,page] of specs){
            const batch={brand,q,ads:[],state:'starting'}
            report.brands.push(batch);save()
            try{
-            const url='https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=US&media_type=all&search_type=keyword_unordered&q='+encodeURIComponent(q)
+            const lib='https://www.facebook.com/ads/library/?active_status=all&ad_type=all&country=US&media_type=all'
+            const url=page?lib+'&search_type=page&view_all_page_id='+page:lib+'&search_type=keyword_unordered&q='+encodeURIComponent(q)
+            batch.source=page?'page '+page:'keyword'
             const input=apifyInput([url],50,50)
             let {data:run}=await api(base+'acts/curious_coder~facebook-ads-library-scraper/runs?maxTotalChargeUsd=0.25&timeout=240',ap,input)
             if(!valid(run?.id))throw Error()
