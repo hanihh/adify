@@ -1,0 +1,15 @@
+{
+  "name": "Adify playground",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:5.2.7-24-bookworm",
+  "remoteUser": "node",
+  "forwardPorts": [
+    3780
+  ],
+  "portsAttributes": {
+    "3780": {
+      "label": "Adify demo",
+      "onAutoForward": "openBrowser"
+    }
+  },
+  "postCreateCommand": "npm ci --prefix web --no-audit --no-fund"
+}
